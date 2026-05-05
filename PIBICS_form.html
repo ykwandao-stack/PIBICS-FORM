@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แบบขอรหัสผู้ใช้งาน PIBICS</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sarabun: ['Sarabun', 'sans-serif'] },
+        colors: {
+          navy:  { DEFAULT: '#0d2b5e', light: '#1a4b9c', soft: '#3a6ec8' },
+          gold:  { DEFAULT: '#c8a84b', light: '#e8c97a' },
+          fgray: { bg: '#f0f4fb', border: '#b8cce8', muted: '#6b7fa8' },
+        },
+      }
+    }
+  }
+</script>
+<style>
+  body { font-family: 'Sarabun', sans-serif; }
+
+  /* ID BOX */
+  .id-box {
+    width: 28px; height: 32px;
+    border: 1.5px solid #b8cce8; border-radius: 5px;
+    text-align: center; font-size: 15px; font-weight: 700;
+    color: #0d2b5e; outline: none; padding: 0; background: #fff;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .id-box:focus { border-color: #1a4b9c; box-shadow: 0 0 0 3px rgba(26,75,156,.13); }
+
+  /* Field input */
+  .fi {
+    border: 1.5px solid #b8cce8; border-radius: 8px;
+    padding: 9px 13px; font-size: 15px;
+    font-family: 'Sarabun', sans-serif; color: #1a2744;
+    background: #fff; outline: none; width: 100%;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .fi:focus { border-color: #1a4b9c; box-shadow: 0 0 0 3px rgba(26,75,156,.12); }
+  .fi::placeholder { color: #b0bbcc; }
+
+  /* Radio / Check */
+  .custom-radio input, .custom-check input { display: none; }
+  .radio-dot {
+    width: 18px; height: 18px; min-width: 18px;
+    border: 2px solid #b8cce8; border-radius: 50%;
+    background: #fff; position: relative; transition: border-color .15s;
+  }
+  .custom-radio input:checked ~ .radio-dot { border-color: #1a4b9c; }
+  .custom-radio input:checked ~ .radio-dot::after {
+    content:''; width:8px; height:8px; background:#1a4b9c; border-radius:50%;
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  }
+  .chk-box {
+    width: 17px; height: 17px; min-width: 17px;
+    border: 1.5px solid #b8cce8; border-radius: 4px;
+    background: #fff; display:flex; align-items:center; justify-content:center;
+    transition: all .15s; flex-shrink:0; margin-top:2px;
+  }
+  .custom-check input:checked + .chk-box { background:#1a4b9c; border-color:#1a4b9c; }
+  .custom-check input:checked + .chk-box::after { content:'✓'; color:#fff; font-size:11px; font-weight:700; }
+
+  /* Req radio */
+  .req-radio input { display: none; }
+  .req-box {
+    width: 20px; height: 20px; min-width: 20px;
+    border: 2px solid #b8cce8; border-radius: 4px;
+    background: #fff; display:flex; align-items:center; justify-content:center; transition: all .15s;
+  }
+  .req-radio input:checked + .req-box { background:#1a4b9c; border-color:#1a4b9c; }
+  .req-radio input:checked + .req-box::after { content:'✓'; color:#fff; font-size:13px; font-weight:700; }
+
+  /* Toast */
+  .toast {
+    position:fixed; bottom:32px; left:50%; transform:translateX(-50%) translateY(80px);
+    background:#0d2b5e; color:#fff; padding:11px 22px; border-radius:8px;
+    font-size:15px; font-weight:600; box-shadow:0 4px 20px rgba(0,0,0,.25);
+    z-index:2000; transition:transform .3s; pointer-events:none;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  @keyframes slideUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ===== PRINT PREVIEW ===== */
+  #print-preview { font-family:'Sarabun',sans-serif; }
+  #print-preview .pp-header {
+    display:flex; align-items:flex-end; gap:12px;
+    margin-bottom:14px; border-bottom:2px solid #1a4b9c; padding-bottom:12px;
+  }
+  #print-preview .pp-title-wrap { flex:1; text-align:center; }
+  #print-preview .pp-title { font-size:14px; font-weight:700; color:#1a4b9c; }
+  #print-preview .pp-corner {
+    flex-shrink:0; align-self:flex-start;
+    border:1px solid #888; padding:3px 10px; font-size:11.5px; line-height:2;
+  }
+  #print-preview .pp-row { display:flex; gap:10px; margin-bottom:6px; align-items:baseline; font-size:13px; }
+  #print-preview .pp-label { font-weight:600; min-width:110px; white-space:nowrap; }
+  #print-preview .pp-val { border-bottom:1px solid #888; flex:1; min-height:20px; padding:1px 4px; }
+  #print-preview .pp-id-boxes { display:flex; gap:3px; flex-wrap:wrap; }
+  #print-preview .pp-id-box { width:22px;height:22px;border:1px solid #888;text-align:center;line-height:22px;font-weight:700;font-size:12px; }
+  #print-preview .pp-section { font-weight:700; margin:10px 0 5px; color:#1a4b9c; font-size:13px; }
+  #print-preview .pp-perm-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  #print-preview .pp-perm-group { border:1px solid #aaa; }
+  #print-preview .pp-perm-head { background:#1a4b9c;color:#fff;padding:3px 8px;font-size:11px;font-weight:700; }
+  #print-preview .pp-perm-body { padding:5px 8px;font-size:11.5px;display:flex;flex-direction:column;gap:3px; }
+  #print-preview .pp-perm-item { display:flex;gap:5px;align-items:flex-start; }
+  #print-preview .pp-chk { width:12px;height:12px;border:1px solid #888;display:inline-block;flex-shrink:0;margin-top:2px;font-size:9px;text-align:center;line-height:12px; }
+  #print-preview .pp-declare { font-size:12.5px;line-height:1.9;margin-bottom:12px;text-indent:2em; }
+  #print-preview .pp-sig-row { display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px; }
+  #print-preview .pp-sig-block { text-align:center;font-size:12.5px; }
+  #print-preview .pp-sig-line { border-bottom:1px solid #888;margin:6px 16px;min-height:30px;display:flex;align-items:flex-end;justify-content:center;font-size:13px;padding-bottom:2px; }
+  #print-preview .pp-footer { text-align:center;font-size:11px;color:#555;border-top:1px solid #ccc;padding-top:6px;margin-top:12px; }
+
+  @media print {
+    body > *:not(#print-frame) { display:none !important; }
+    #print-frame { display:block !important; }
+  }
+</style>
+</head>
+<body class="bg-fgray-bg min-h-screen font-sarabun text-navy">
+
+<!-- TOP BAR -->
+<div class="bg-gradient-to-r from-navy to-navy-soft shadow-md px-8 py-3 flex items-center gap-4">
+  <div class="w-11 h-11 rounded-full bg-gold flex items-center justify-center text-navy font-bold text-base shadow flex-shrink-0">ตม.</div>
+  <div>
+    <h1 class="text-white font-bold text-base leading-tight">ระบบสารสนเทศสำนักงานตรวจคนเข้าเมือง</h1>
+    <p class="text-white/60 text-xs mt-0.5">PIBICS — Police Immigration Bureau Information and Communication System</p>
+  </div>
+</div>
+
+<!-- PAGE -->
+<div class="max-w-4xl mx-auto px-4 py-8 pb-16">
+<div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+
+  <!-- HEADER -->
+  <div class="bg-gradient-to-br from-navy to-navy-light px-9 pt-7">
+    <div class="pb-5 text-center">
+      <h2 class="text-white font-bold text-xl leading-relaxed">แบบขอรหัสผู้ใช้งานระบบสารสนเทศสำนักงานตรวจคนเข้าเมือง (PIBICS)</h2>
+      <p class="text-white/65 text-sm mt-1">กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง</p>
+    </div>
+  </div>
+  <!-- GOLD LINE — separate element, never overlaps -->
+  <div class="h-1" style="background:linear-gradient(90deg,#c8a84b,#e8c97a,#c8a84b)"></div>
+
+  <!-- REQ TYPE BAR -->
+  <div class="bg-fgray-bg border-b border-fgray-border px-9 py-4 flex items-center gap-8">
+    <span class="font-semibold text-navy-light text-sm">ประเภทคำขอ :</span>
+    <label class="req-radio flex items-center gap-2 cursor-pointer">
+      <input type="radio" name="req_type" value="new">
+      <div class="req-box"></div>
+      <span class="text-sm">ขอรหัสผู้ใช้ใหม่</span>
+    </label>
+    <label class="req-radio flex items-center gap-2 cursor-pointer">
+      <input type="radio" name="req_type" value="add">
+      <div class="req-box"></div>
+      <span class="text-sm">ขอเพิ่มสิทธิ</span>
+    </label>
+  </div>
+
+  <!-- BODY -->
+  <div class="px-9 py-7 space-y-6">
+
+    <!-- ข้อมูลส่วนตัว -->
+    <div>
+      <p class="text-xs font-bold text-navy-light uppercase tracking-widest pb-1.5 border-b-2 border-fgray-bg mb-4">ข้อมูลส่วนตัว</p>
+
+      <!-- ยศ / ชื่อไทย / นามสกุลไทย -->
+      <div class="grid grid-cols-4 gap-4 mb-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">ยศ</label>
+          <input class="fi" type="text" id="rank" placeholder="เช่น ร.ต.อ.">
+        </div>
+        <div class="col-span-2 flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">ชื่อ (ภาษาไทย) <span class="text-red-500">*</span></label>
+          <input class="fi" type="text" id="fname_th" placeholder="ชื่อภาษาไทย">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">นามสกุล (ไทย) <span class="text-red-500">*</span></label>
+          <input class="fi" type="text" id="lname_th" placeholder="นามสกุลภาษาไทย">
+        </div>
+      </div>
+
+      <!-- ชื่อ-นามสกุล อังกฤษ -->
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">ชื่อ (ENGLISH) <span class="text-red-500">*</span></label>
+          <input class="fi uppercase" type="text" id="fname_en" placeholder="FIRSTNAME">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">นามสกุล (ENGLISH) <span class="text-red-500">*</span></label>
+          <input class="fi uppercase" type="text" id="lname_en" placeholder="LASTNAME">
+        </div>
+      </div>
+
+      <!-- ตำแหน่ง / สังกัด -->
+      <div class="grid grid-cols-3 gap-4 mb-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">ตำแหน่ง <span class="text-red-500">*</span></label>
+          <input class="fi" type="text" id="position" placeholder="เช่น พนักงานสอบสวน">
+        </div>
+        <div class="col-span-2 flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">สังกัด <span class="text-red-500">*</span></label>
+          <input class="fi" type="text" id="unit" placeholder="เช่น กองบังคับการตรวจคนเข้าเมือง 3">
+        </div>
+      </div>
+
+      <!-- โทรศัพท์ / Email -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">โทรศัพท์ <span class="text-red-500">*</span></label>
+          <input class="fi" type="tel" id="phone" placeholder="0XX-XXX-XXXX">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">Email</label>
+          <input class="fi" type="email" id="email" placeholder="example@police.go.th">
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-fgray-bg"></div>
+
+    <!-- เลขบัตร -->
+    <div>
+      <p class="text-xs font-bold text-navy-light uppercase tracking-widest pb-1.5 border-b-2 border-fgray-bg mb-4">เลขบัตรประจำตัวประชาชน</p>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">หมายเลข 13 หลัก <span class="text-red-500">*</span></label>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <input class="id-box" maxlength="1" data-idx="0" type="text" inputmode="numeric">
+          <span class="text-navy font-bold">-</span>
+          <div class="flex gap-1">
+            <input class="id-box" maxlength="1" data-idx="1" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="2" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="3" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="4" type="text" inputmode="numeric">
+          </div>
+          <span class="text-navy font-bold">-</span>
+          <div class="flex gap-1">
+            <input class="id-box" maxlength="1" data-idx="5" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="6" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="7" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="8" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="9" type="text" inputmode="numeric">
+          </div>
+          <span class="text-navy font-bold">-</span>
+          <div class="flex gap-1">
+            <input class="id-box" maxlength="1" data-idx="10" type="text" inputmode="numeric">
+            <input class="id-box" maxlength="1" data-idx="11" type="text" inputmode="numeric">
+          </div>
+          <span class="text-navy font-bold">-</span>
+          <input class="id-box" maxlength="1" data-idx="12" type="text" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+
+    <!-- เพศ / วันเกิด -->
+    <div class="grid grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">เพศ <span class="text-red-500">*</span></label>
+        <div class="flex items-center gap-6 border border-fgray-border rounded-lg px-4 py-2.5 bg-white">
+          <label class="custom-radio flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="gender" value="ชาย"><div class="radio-dot"></div><span class="text-sm">ชาย</span>
+          </label>
+          <label class="custom-radio flex items-center gap-2 cursor-pointer">
+            <input type="radio" name="gender" value="หญิง"><div class="radio-dot"></div><span class="text-sm">หญิง</span>
+          </label>
+        </div>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-fgray-muted uppercase tracking-wide">วันเดือนปีเกิด (ค.ศ.) <span class="text-red-500">*</span></label>
+        <input class="fi" type="date" id="dob">
+      </div>
+    </div>
+
+    <div class="border-t border-fgray-bg"></div>
+
+    <!-- สิทธิ -->
+    <div>
+      <p class="text-xs font-bold text-navy-light uppercase tracking-widest pb-1.5 border-b-2 border-fgray-bg mb-4">ได้รับมอบหมายให้ปฏิบัติหน้าที่ ดังต่อไปนี้</p>
+      <div class="grid grid-cols-2 gap-4">
+
+        <!-- กลุ่ม 1 -->
+        <div class="border border-fgray-border rounded-xl overflow-hidden">
+          <div class="bg-gradient-to-r from-navy to-navy-light px-4 py-2.5 text-white text-xs font-bold">กลุ่มงานตรวจคนเข้าเมือง</div>
+          <div class="p-3 bg-blue-50/40 flex flex-col gap-2">
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบเดินทางเข้า-ออกราชอาณาจักร"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบเดินทางเข้า-ออกราชอาณาจักร</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบหนังสือเดินทางไทย"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบหนังสือเดินทางไทย</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบจัดเก็บ ตม.6"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบจัดเก็บ ตม.6</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบผู้โดยสารผ่านลำ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบผู้โดยสารผ่านลำ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบตรวจลงตรา Visa On Arrival"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบตรวจลงตรา Visa On Arrival</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบบันทึกผู้โดยสารต้องห้าม"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบบันทึกผู้โดยสารต้องห้าม</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบคนไทยถูกส่งกลับ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบคนไทยถูกส่งกลับ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบบริหารจาคญาภูมิ E-VOA"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบบริหารจาคญาภูมิ E-VOA</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบบันทึก Overstay Blacklist"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบบันทึก Overstay Blacklist</span></label>
+          </div>
+        </div>
+
+        <!-- กลุ่ม 2 -->
+        <div class="border border-fgray-border rounded-xl overflow-hidden">
+          <div class="bg-gradient-to-r from-navy to-navy-light px-4 py-2.5 text-white text-xs font-bold">กลุ่มงานบริการ</div>
+          <div class="p-3 bg-blue-50/40 flex flex-col gap-2">
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบขออยู่ต่อในราชอาณาจักร"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบขออยู่ต่อในราชอาณาจักร</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบการแจ้งอยู่เกิน 90 วัน"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบการแจ้งอยู่เกิน 90 วัน</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบแจ้งที่พักอาศัยตามมาตรา 38"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบแจ้งที่พักอาศัยตามมาตรา 38</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบ Re-Entry"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบ Re-Entry</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบขอมีใบต่อในราชอาณาจักร"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบขอมีใบต่อในราชอาณาจักร</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบทะเบียนในสำคัญที่อยู่"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบทะเบียนในสำคัญที่อยู่</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบงานทะเบียนคนต่างด้าว"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบงานทะเบียนคนต่างด้าว</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบเปลี่ยนประเภทการตรวจลงตรา"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบเปลี่ยนประเภทการตรวจลงตรา</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบให้บริการแรงงานต่างด้าว 3 สัญชาติ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบให้บริการแรงงานต่างด้าว 3 สัญชาติ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบบันทึกบุคคลต่างด้าวเสียชีวิต"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบบันทึกบุคคลต่างด้าวเสียชีวิต</span></label>
+          </div>
+        </div>
+
+        <!-- กลุ่ม 3 -->
+        <div class="border border-fgray-border rounded-xl overflow-hidden">
+          <div class="bg-gradient-to-r from-navy to-navy-light px-4 py-2.5 text-white text-xs font-bold">กลุ่มงานสืบสวนและปราบปราม</div>
+          <div class="p-3 bg-blue-50/40 flex flex-col gap-2">
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบบัญชีบุคคลต้องห้ามและเฝ้าดู"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบบัญชีบุคคลต้องห้ามและเฝ้าดู</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบงานทะเบียนผู้ต้องกัก"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบงานทะเบียนผู้ต้องกัก</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบสืบสวน"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบสืบสวน</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบสอบสวนและติดตามคดี"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบสอบสวนและติดตามคดี</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบข้อมูลคนอยู่เกินกำหนดอนุญาต (Overstay)"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบข้อมูลคนอยู่เกินกำหนดอนุญาต (Overstay)</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบสืบค้นข้อมูลการเดินทาง"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบสืบค้นข้อมูลการเดินทาง</span></label>
+          </div>
+        </div>
+
+        <!-- กลุ่ม 4 -->
+        <div class="border border-fgray-border rounded-xl overflow-hidden">
+          <div class="bg-gradient-to-r from-navy to-navy-light px-4 py-2.5 text-white text-xs font-bold">กลุ่มงานธุรการและอำนวยการ</div>
+          <div class="p-3 bg-blue-50/40 flex flex-col gap-2">
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบค่าธรรมเนียมและค่าปรับ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบค่าธรรมเนียมและค่าปรับ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบฝึกอบรม"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบฝึกอบรม</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบสถิติการ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบสถิติการ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบพัสดุ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบพัสดุ</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบทะเบียนพล"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบทะเบียนพล</span></label>
+            <label class="custom-check flex items-start gap-2 cursor-pointer"><input type="checkbox" name="perm" value="ระบบงานสถิติต่างๆ"><div class="chk-box"></div><span class="text-xs leading-relaxed">ระบบงานสถิติต่างๆ</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-fgray-bg"></div>
+
+    <!-- คำรับรอง -->
+    <div>
+      <p class="text-xs font-bold text-navy-light uppercase tracking-widest pb-1.5 border-b-2 border-fgray-bg mb-3">คำรับรอง</p>
+      <div class="bg-blue-50/50 border border-fgray-border rounded-xl p-5 text-sm leading-relaxed text-gray-700">
+        ข้าพเจ้าได้รับทราบพระราชบัญญัติว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ พ.ศ. 2550, พระราชบัญญัติข้อมูลข่าวสารของราชการ พ.ศ. 2540, ระเบียบว่าด้วยการรักษาความลับของทางราชการ พ.ศ. 2554 พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (Personal Data Protection Act: PDPA) และนโยบายระเบียบปฏิบัติการใช้เครือข่าย สตม. และอุปกรณ์คอมพิวเตอร์โดยจะปฏิบัติตามทุกประการ เป็นอย่างดีแล้ว พร้อมนี้ได้แนบสำเนาบัตรประจำตัวประชาชน/บัตรประจำตัวข้าราชการมาด้วยแล้ว
+      </div>
+    </div>
+
+    <!-- ลงนาม -->
+    <div>
+      <p class="text-xs font-bold text-navy-light uppercase tracking-widest pb-1.5 border-b-2 border-fgray-bg mb-3">ลงนาม</p>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="border-2 border-dashed border-fgray-border rounded-xl p-5 bg-blue-50/30 text-center">
+          <p class="text-xs font-bold text-navy-light mb-3">ผู้ขอใช้รหัส</p>
+          <input class="w-full border-0 border-b border-fgray-border bg-transparent text-center text-sm py-1.5 outline-none font-sarabun transition-colors focus:border-navy-light" type="text" id="sig_user" placeholder="ชื่อผู้ลงนาม">
+          <p class="text-xs text-fgray-muted mt-2 mb-1">ตำแหน่ง</p>
+          <input class="w-full border-0 border-b border-fgray-border bg-transparent text-center text-sm py-1.5 outline-none font-sarabun transition-colors focus:border-navy-light" type="text" id="sig_user_pos" placeholder="ตำแหน่ง">
+        </div>
+        <div class="border-2 border-dashed border-fgray-border rounded-xl p-5 bg-blue-50/30 text-center">
+          <p class="text-xs font-bold text-navy-light mb-3">ผู้รับรอง (หัวหน้าหน่วย)</p>
+          <input class="w-full border-0 border-b border-fgray-border bg-transparent text-center text-sm py-1.5 outline-none font-sarabun transition-colors focus:border-navy-light" type="text" id="sig_head" placeholder="ชื่อผู้ลงนาม">
+          <p class="text-xs text-fgray-muted mt-2 mb-1">ตำแหน่ง</p>
+          <input class="w-full border-0 border-b border-fgray-border bg-transparent text-center text-sm py-1.5 outline-none font-sarabun transition-colors focus:border-navy-light" type="text" id="sig_head_pos" placeholder="ตำแหน่ง">
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /body -->
+
+  <!-- FOOTER INFO -->
+  <div class="text-center text-xs text-fgray-muted border-t border-fgray-bg py-4 px-9">
+    <span class="font-semibold text-navy">ฝ่ายเทคโนโลยี ตม.บก.ตม.3</span>
+    &nbsp;|&nbsp; โทรศัพท์ <span class="font-semibold text-navy">02 572 8619</span>
+    &nbsp;|&nbsp; อีเมล <span class="font-semibold text-navy">techno2019imm3@police.go.th</span>
+  </div>
+
+</div><!-- /card -->
+
+<!-- BUTTONS -->
+<div class="flex gap-3 justify-center mt-7 flex-wrap">
+  <button onclick="clearForm()"
+    class="flex items-center gap-2 px-7 py-3 rounded-xl font-semibold text-sm border-2 border-red-400 text-red-500 bg-white hover:bg-red-50 transition-all hover:-translate-y-0.5 duration-200">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+    ล้างข้อมูล
+  </button>
+  <button onclick="openPreview()"
+    class="flex items-center gap-2 px-7 py-3 rounded-xl font-semibold text-sm border-2 border-navy-light text-navy-light bg-white hover:bg-blue-50 transition-all hover:-translate-y-0.5 duration-200">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    ดูตัวอย่างก่อนพิมพ์
+  </button>
+</div>
+
+</div><!-- /page -->
+
+<!-- MODAL -->
+<div id="previewModal" class="hidden fixed inset-0 bg-navy/50 backdrop-blur-sm z-50 flex items-start justify-center p-6 overflow-y-auto">
+  <div class="bg-white rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden" style="animation:slideUp .3s ease">
+    <div class="bg-gradient-to-r from-navy to-navy-light px-6 py-4 flex items-center justify-between">
+      <h3 class="text-white font-bold">ตัวอย่างก่อนพิมพ์ — Preview</h3>
+      <button onclick="closePreview()" class="w-8 h-8 rounded-full bg-white/20 text-white hover:bg-white/35 flex items-center justify-center transition-colors">✕</button>
+    </div>
+    <div class="p-6">
+      <div id="print-preview" class="bg-white border border-fgray-border rounded-lg p-7 text-sm leading-relaxed"></div>
+    </div>
+    <div class="px-6 py-4 border-t border-fgray-bg flex gap-3 justify-end">
+      <button onclick="closePreview()" class="px-5 py-2.5 rounded-lg border-2 border-fgray-border text-gray-600 hover:bg-gray-50 font-semibold text-sm transition-colors">ปิด</button>
+      <button onclick="doPrint()" class="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-gradient-to-r from-navy to-navy-light text-white font-semibold text-sm shadow hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        พิมพ์แบบฟอร์ม
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<iframe id="print-frame" style="display:none;position:fixed;top:-9999px"></iframe>
+
+<script>
+const idBoxes = document.querySelectorAll('.id-box');
+idBoxes.forEach((box, i) => {
+  box.addEventListener('input', () => {
+    box.value = box.value.replace(/\D/g,'');
+    if (box.value && i < idBoxes.length - 1) idBoxes[i+1].focus();
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !box.value && i > 0) idBoxes[i-1].focus();
+  });
+});
+
+const permGroups = [
+  { head:'กลุ่มงานตรวจคนเข้าเมือง', items:['ระบบเดินทางเข้า-ออกราชอาณาจักร','ระบบหนังสือเดินทางไทย','ระบบจัดเก็บ ตม.6','ระบบผู้โดยสารผ่านลำ','ระบบตรวจลงตรา Visa On Arrival','ระบบบันทึกผู้โดยสารต้องห้าม','ระบบคนไทยถูกส่งกลับ','ระบบบริหารจาคญาภูมิ E-VOA','ระบบบันทึก Overstay Blacklist'] },
+  { head:'กลุ่มงานบริการ', items:['ระบบขออยู่ต่อในราชอาณาจักร','ระบบการแจ้งอยู่เกิน 90 วัน','ระบบแจ้งที่พักอาศัยตามมาตรา 38','ระบบ Re-Entry','ระบบขอมีใบต่อในราชอาณาจักร','ระบบทะเบียนในสำคัญที่อยู่','ระบบงานทะเบียนคนต่างด้าว','ระบบเปลี่ยนประเภทการตรวจลงตรา','ระบบให้บริการแรงงานต่างด้าว 3 สัญชาติ','ระบบบันทึกบุคคลต่างด้าวเสียชีวิต'] },
+  { head:'กลุ่มงานสืบสวนและปราบปราม', items:['ระบบบัญชีบุคคลต้องห้ามและเฝ้าดู','ระบบงานทะเบียนผู้ต้องกัก','ระบบสืบสวน','ระบบสอบสวนและติดตามคดี','ระบบข้อมูลคนอยู่เกินกำหนดอนุญาต (Overstay)','ระบบสืบค้นข้อมูลการเดินทาง'] },
+  { head:'กลุ่มงานธุรการและอำนวยการ', items:['ระบบค่าธรรมเนียมและค่าปรับ','ระบบฝึกอบรม','ระบบสถิติการ','ระบบพัสดุ','ระบบทะเบียนพล','ระบบงานสถิติต่างๆ'] }
+];
+
+function getFormData() {
+  const g = id => document.getElementById(id).value;
+  return {
+    rank:       g('rank'),
+    fname_th:   g('fname_th'),
+    lname_th:   g('lname_th'),
+    fname_en:   g('fname_en').toUpperCase(),
+    lname_en:   g('lname_en').toUpperCase(),
+    position:   g('position'),
+    unit:       g('unit'),
+    phone:      g('phone'),
+    email:      g('email'),
+    dob:        (() => { const v=g('dob'); if(!v) return ''; const [y,m,d]=v.split('-'); return `${d}/${m}/${y}`; })(),
+    id:         Array.from(idBoxes).map(b=>b.value||'').join(''),
+    gender:     document.querySelector('input[name="gender"]:checked')?.value || '',
+    reqType:    document.querySelector('input[name="req_type"]:checked')?.value || '',
+    perms:      Array.from(document.querySelectorAll('input[name="perm"]:checked')).map(c=>c.value),
+    sigUser:    g('sig_user'), sigUserPos: g('sig_user_pos'),
+    sigHead:    g('sig_head'), sigHeadPos: g('sig_head_pos'),
+  };
+}
+
+function buildPreview() {
+  const d = getFormData();
+  const idHTML = Array.from({length:13},(_,i)=>`<div class="pp-id-box">${d.id[i]||''}</div>`).join('');
+  let pg = '<div class="pp-perm-grid">';
+  permGroups.forEach(g => {
+    pg += `<div class="pp-perm-group"><div class="pp-perm-head">${g.head}</div><div class="pp-perm-body">`;
+    g.items.forEach(item => { pg += `<div class="pp-perm-item"><div class="pp-chk">${d.perms.includes(item)?'✓':''}</div><span>${item}</span></div>`; });
+    pg += `</div></div>`;
+  });
+  pg += '</div>';
+
+  document.getElementById('print-preview').innerHTML = `
+    <div class="pp-header">
+      <div class="pp-title-wrap"><div class="pp-title">แบบขอรหัสผู้ใช้งานระบบสารสนเทศสำนักงานตรวจคนเข้าเมือง (PIBICS)</div></div>
+      <div class="pp-corner">( ${d.reqType==='new'?'✓':'&nbsp;'} ) ขอรหัสผู้ใช้ใหม่<br>( ${d.reqType==='add'?'✓':'&nbsp;'} ) ขอเพิ่มสิทธิ</div>
+    </div>
+    <div class="pp-row"><span class="pp-label">ยศ</span><div class="pp-val" style="max-width:90px">${d.rank}</div><span class="pp-label">ชื่อ (ไทย)</span><div class="pp-val">${d.fname_th}</div><span class="pp-label">นามสกุล (ไทย)</span><div class="pp-val">${d.lname_th}</div></div>
+    <div class="pp-row"><span class="pp-label">ชื่อ (ENGLISH)</span><div class="pp-val">${d.fname_en}</div><span class="pp-label">นามสกุล (ENGLISH)</span><div class="pp-val">${d.lname_en}</div></div>
+    <div class="pp-row"><span class="pp-label">ตำแหน่ง</span><div class="pp-val">${d.position}</div><span class="pp-label">สังกัด</span><div class="pp-val">${d.unit}</div></div>
+    <div class="pp-row"><span class="pp-label">โทรศัพท์</span><div class="pp-val">${d.phone}</div><span class="pp-label">Email</span><div class="pp-val">${d.email}</div></div>
+    <div class="pp-row" style="margin-top:7px"><span class="pp-label">หมายเลขบัตรฯ</span><div class="pp-id-boxes">${idHTML}</div></div>
+    <div class="pp-row" style="margin-top:5px"><span class="pp-label">เพศ</span><div class="pp-val" style="max-width:60px">${d.gender}</div><span class="pp-label">วัน/เดือน/ปีเกิด</span><div class="pp-val">${d.dob}</div></div>
+    <div class="pp-section">ได้รับมอบหมายให้ปฏิบัติหน้าที่ ดังต่อไปนี้</div>
+    ${pg}
+    <div class="pp-declare">ข้าพเจ้าได้รับทราบพระราชบัญญัติว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ พ.ศ. 2550, พระราชบัญญัติข้อมูลข่าวสารของราชการ พ.ศ. 2540, ระเบียบว่าด้วยการรักษาความลับของทางราชการ พ.ศ. 2554 พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) และนโยบายระเบียบปฏิบัติการใช้เครือข่าย สตม. และอุปกรณ์คอมพิวเตอร์โดยจะปฏิบัติตามทุกประการ เป็นอย่างดีแล้ว พร้อมนี้ได้แนบสำเนาบัตรประจำตัวประชาชน/บัตรประจำตัวข้าราชการมาด้วยแล้ว</div>
+    <div class="pp-sig-row">
+      <div class="pp-sig-block"><div>ลงชื่อ &nbsp; ผู้ขอใช้รหัส</div><div class="pp-sig-line">${d.sigUser}</div><div>ตำแหน่ง ${d.sigUserPos}</div></div>
+      <div class="pp-sig-block"><div>ลงชื่อ &nbsp; ผู้รับรอง (หัวหน้าหน่วย)</div><div class="pp-sig-line">${d.sigHead}</div><div>ตำแหน่ง ${d.sigHeadPos}</div></div>
+    </div>
+    <div class="pp-footer">ฝ่ายเทคโนโลยี ตม.บก.ตม.3 &nbsp;|&nbsp; โทรศัพท์ 02 572 8619 &nbsp;|&nbsp; อีเมล techno2019imm3@police.go.th</div>`;
+}
+
+function openPreview()  { buildPreview(); document.getElementById('previewModal').classList.remove('hidden'); }
+function closePreview() { document.getElementById('previewModal').classList.add('hidden'); }
+document.getElementById('previewModal').addEventListener('click', e => { if(e.target===document.getElementById('previewModal')) closePreview(); });
+
+function doPrint() {
+  const content = document.getElementById('print-preview').innerHTML;
+  const frame = document.getElementById('print-frame');
+  frame.style.display = 'block';
+  const doc = frame.contentWindow.document;
+  doc.open();
+  doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Sarabun',sans-serif;font-size:12px;padding:15mm 13mm;color:#111}
+    .pp-header{display:flex;align-items:flex-end;gap:10px;margin-bottom:12px;border-bottom:2px solid #1a4b9c;padding-bottom:10px}
+    .pp-title-wrap{flex:1;text-align:center}
+    .pp-title{font-size:13.5px;font-weight:700;color:#1a4b9c}
+    .pp-corner{flex-shrink:0;align-self:flex-start;border:1px solid #888;padding:3px 8px;font-size:11px;line-height:2}
+    .pp-row{display:flex;gap:9px;margin-bottom:5px;align-items:baseline;font-size:11.5px}
+    .pp-label{font-weight:600;min-width:95px;white-space:nowrap}
+    .pp-val{border-bottom:1px solid #888;flex:1;min-height:18px;padding:1px 3px}
+    .pp-id-boxes{display:flex;gap:2px}
+    .pp-id-box{width:20px;height:20px;border:1px solid #888;text-align:center;line-height:20px;font-weight:700;font-size:11px}
+    .pp-section{font-weight:700;margin:8px 0 4px;color:#1a4b9c;font-size:12px}
+    .pp-perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+    .pp-perm-group{border:1px solid #aaa}
+    .pp-perm-head{background:#1a4b9c;color:#fff;padding:3px 7px;font-size:10px;font-weight:700}
+    .pp-perm-body{padding:4px 7px;font-size:10.5px;display:flex;flex-direction:column;gap:2px}
+    .pp-perm-item{display:flex;gap:4px;align-items:flex-start}
+    .pp-chk{width:11px;height:11px;border:1px solid #888;display:inline-block;flex-shrink:0;margin-top:2px;font-size:8px;text-align:center;line-height:11px}
+    .pp-declare{font-size:11.5px;line-height:1.9;margin-bottom:10px;text-indent:2em}
+    .pp-sig-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+    .pp-sig-block{text-align:center;font-size:11.5px}
+    .pp-sig-line{border-bottom:1px solid #888;margin:5px 14px;min-height:28px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+    .pp-footer{text-align:center;font-size:10.5px;color:#555;border-top:1px solid #ccc;padding-top:5px;margin-top:12px}
+  </style></head><body>${content}</body></html>`);
+  doc.close();
+  setTimeout(()=>{ frame.contentWindow.focus(); frame.contentWindow.print(); setTimeout(()=>{ frame.style.display='none'; },1000); },600);
+}
+
+function clearForm() {
+  ['rank','fname_th','lname_th','fname_en','lname_en','position','unit','phone','email','dob','sig_user','sig_user_pos','sig_head','sig_head_pos']
+    .forEach(id => document.getElementById(id).value='');
+  idBoxes.forEach(b => b.value='');
+  document.querySelectorAll('input[name="gender"],input[name="req_type"],input[name="perm"]').forEach(el=>el.checked=false);
+  showToast('ล้างข้อมูลเรียบร้อยแล้ว ✓');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
